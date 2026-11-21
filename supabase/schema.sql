@@ -50,6 +50,7 @@ CREATE TABLE booking_requests (
   amount_due NUMERIC(10,2) NOT NULL DEFAULT 175,
   total_price NUMERIC(10,2) NOT NULL DEFAULT 0,
   short_hair BOOLEAN NOT NULL DEFAULT false,
+  super_short_hair BOOLEAN NOT NULL DEFAULT false,
   cluster_lashes BOOLEAN NOT NULL DEFAULT false,
   own_fibre BOOLEAN NOT NULL DEFAULT false,
   buy_own_hair BOOLEAN NOT NULL DEFAULT false,
@@ -58,6 +59,7 @@ CREATE TABLE booking_requests (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- Retained for compatibility; pending requests never expire automatically.
   hold_expires_at TIMESTAMPTZ NOT NULL DEFAULT 'infinity'::timestamptz,
+  CONSTRAINT booking_requests_hair_preparation_check CHECK (NOT (short_hair AND super_short_hair)),
   CONSTRAINT booking_requests_amount_due_check
     CHECK (amount_due IN (175, 275) OR (amount_due = 0 AND (own_fibre OR buy_own_hair)))
 );

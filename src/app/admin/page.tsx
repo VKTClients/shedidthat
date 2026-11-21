@@ -25,6 +25,7 @@ interface AdminBooking {
   reference: string;
   created_at: string;
   short_hair: boolean;
+  super_short_hair: boolean;
   cluster_lashes: boolean;
   own_fibre: boolean;
   buy_own_hair: boolean;
@@ -200,6 +201,7 @@ export default function AdminPage() {
               <div className="flex justify-between gap-4"><span className="text-brand-muted">Appointment</span><strong className="text-right">{formatDateTime(selectedBooking.start_time)}</strong></div>
               {isAfterHoursBooking(selectedBooking) && <div className="flex justify-between gap-4"><span className="text-brand-muted">After-hours appointment</span><strong>+{formatCurrency(AFTER_HOURS_SURCHARGE)}</strong></div>}
               {selectedBooking.short_hair && <div className="flex justify-between gap-4"><span className="text-brand-muted">Short hair</span><strong>Specialised preparation included</strong></div>}
+              {selectedBooking.super_short_hair && <div className="flex justify-between gap-4"><span className="text-brand-muted">Super short hair</span><strong>Needle cornrows</strong></div>}
               <div className="flex justify-between gap-4"><span className="text-brand-muted">Total price</span><strong className="text-brand-rose">{formatCurrency(selectedBooking.total_price || selectedBooking.amount_due)}</strong></div>
               {selectedBooking.own_fibre && <div className="flex justify-between gap-4"><span className="text-brand-muted">Fibre</span><strong>Customer-supplied · -R100</strong></div>}
               <div className="flex justify-between gap-4"><span className="text-brand-muted">{selectedBooking.own_fibre ? "Payment" : "Deposit due"}</span><strong>{selectedBooking.own_fibre ? `Full amount at studio · ${formatCurrency(selectedBooking.total_price)}` : formatCurrency(selectedBooking.amount_due)}</strong></div>

@@ -46,6 +46,7 @@ export interface BookingRequest {
   amount_due: number;
   total_price: number;
   short_hair: boolean;
+  super_short_hair: boolean;
   cluster_lashes: boolean;
   own_fibre: boolean;
   buy_own_hair: boolean;

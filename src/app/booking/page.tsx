@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { formatCurrency, generateTimeSlots, cn } from "@/lib/utils";
-import { AFTER_HOURS_START_TIME, AFTER_HOURS_SURCHARGE, APPOINTMENT_START_TIMES, BANKING_DETAILS, BOOKING_DEPOSIT, BOOKING_WINDOW_END, BOOKING_WINDOW_START, BUY_OWN_HAIR_PRICE, CLUSTER_LASHES_PRICE, DEFAULT_BOOKING_DISPLAY_MONTH, OWN_FIBRE_DISCOUNT, SHORT_HAIR_SURCHARGE, STUDIO_ADDRESS } from "@/lib/constants";
+import { AFTER_HOURS_START_TIME, AFTER_HOURS_SURCHARGE, APPOINTMENT_START_TIMES, BANKING_DETAILS, BOOKING_DEPOSIT, BOOKING_WINDOW_END, BOOKING_WINDOW_START, BUY_OWN_HAIR_PRICE, CLUSTER_LASHES_PRICE, DEFAULT_BOOKING_DISPLAY_MONTH, OWN_FIBRE_DISCOUNT, SHORT_HAIR_SURCHARGE, STUDIO_ADDRESS, SUPER_SHORT_HAIR_SURCHARGE } from "@/lib/constants";
 import { eachDayOfInterval, eachMonthOfInterval, endOfMonth, format, getDay, parseISO } from "date-fns";
 import {
   ChevronLeft,
@@ -19,7 +19,7 @@ import {
 import type { Service, HairOption } from "@/lib/types/database";
 import { useSiteMedia } from "@/hooks/use-site-media";
 import { isSoldOutOceanCurl } from "@/lib/stock";
-import { appointmentHairstylePrice, appointmentPricing, hasUpdatedAppointmentPricing, PRICE_UPDATE_NOTICE } from "@/lib/appointment-pricing";
+import { appointmentHairstylePrice, appointmentPricing, hasUpdatedAppointmentPricing, PRICE_UPDATE_NOTICE, type HairPreparation } from "@/lib/appointment-pricing";
 
 export default function BookingPage() {
   return (
@@ -74,7 +74,7 @@ interface BookingState {
   name: string;
   email: string;
   phone: string;
-  shortHair: boolean;
+  hairPreparation: HairPreparation;
   clusterLashes: boolean;
   ownFibre: boolean;
   buyOwnHair: boolean;
@@ -125,7 +125,7 @@ function BookingContent() {
     name: "",
     email: "",
     phone: "",
-    shortHair: false,
+    hairPreparation: "none",
     clusterLashes: false,
     ownFibre: false,
     buyOwnHair: false,
@@ -314,16 +314,17 @@ function BookingContent() {
 
   const appointmentDateKey = booking.date ? format(booking.date, "yyyy-MM-dd") : undefined;
   const updatedPricing = hasUpdatedAppointmentPricing(appointmentDateKey);
-  const { totalPrice, hairstylePrice, increase: priceIncrease } = appointmentPricing({
+  const { totalPrice, hairstylePrice, increase: priceIncrease, preparationPrice } = appointmentPricing({
     dateKey: appointmentDateKey,
     servicePrice: Number(booking.service?.full_price || 0),
     optionPrice: Number(booking.hairOption?.price_delta || 0),
     buyOwnHair: booking.buyOwnHair,
-    shortHair: booking.shortHair,
+    hairPreparation: booking.hairPreparation,
     clusterLashes: booking.clusterLashes,
     ownFibre: booking.ownFibre,
     afterHours: booking.timeSlot?.label === AFTER_HOURS_START_TIME,
   });
+  const preparationDescription = booking.hairPreparation === "super-short" ? "Needle cornrows" : "Short-hair specialised cornrows";
 
   const selectedStyleImage = booking.hairOption
     ? getOceanCurlImage(booking.hairOption.name, media) || booking.service?.image_url
@@ -357,7 +358,8 @@ function BookingContent() {
           secondary_hair_option_id: booking.secondaryHairOption?.id || null,
           start_time: booking.timeSlot.start.toISOString(),
           end_time: booking.timeSlot.end.toISOString(),
-          short_hair: booking.shortHair,
+          short_hair: booking.hairPreparation === "short",
+          super_short_hair: booking.hairPreparation === "super-short",
           cluster_lashes: booking.clusterLashes,
           own_fibre: booking.ownFibre,
           buy_own_hair: booking.buyOwnHair,
@@ -797,12 +799,28 @@ function BookingContent() {
                     }
                   />
                 </div>
-                <label className={cn("block border p-5 cursor-pointer transition-colors", booking.shortHair ? "border-brand-rose bg-brand-rose/[0.06]" : "border-brand-charcoal/[0.08]") }>
-                  <span className="flex items-start gap-3">
-                    <input type="checkbox" checked={booking.shortHair} onChange={(event) => setBooking((prev) => ({ ...prev, shortHair: event.target.checked }))} className="mt-1 h-4 w-4 accent-brand-rose" />
-                    <span><strong className="block text-sm text-brand-charcoal">I have short hair</strong><span className="mt-1 block text-xs leading-relaxed text-brand-muted">Select this if your hair is short. A {formatCurrency(SHORT_HAIR_SURCHARGE)} specialised cornrow surcharge will be added because extra preparation is required.</span></span>
-                  </span>
-                </label>
+                <fieldset className="space-y-2">
+                  <legend className="label">Hair preparation</legend>
+                  {([
+                    { value: "none", label: "No extra preparation" },
+                    { value: "short", label: "I have short hair", description: `Specialised cornrows · +${formatCurrency(SHORT_HAIR_SURCHARGE)}` },
+                    { value: "super-short", label: "Super short hair", description: `Needle cornrows · +${formatCurrency(SUPER_SHORT_HAIR_SURCHARGE)}` },
+                  ] satisfies Array<{ value: HairPreparation; label: string; description?: string }>).map(({ value, label, description }) => (
+                    <label key={value} className={cn("flex items-start gap-3 border p-4 cursor-pointer transition-colors", booking.hairPreparation === value ? "border-brand-rose bg-brand-rose/[0.06]" : "border-brand-charcoal/[0.08]")}>
+                      <input
+                        type="radio"
+                        name="hair-preparation"
+                        checked={booking.hairPreparation === value}
+                        onChange={() => setBooking((prev) => ({ ...prev, hairPreparation: value }))}
+                        className="mt-0.5 h-4 w-4 accent-brand-rose"
+                      />
+                      <span>
+                        <strong className="block text-sm text-brand-charcoal">{label}</strong>
+                        {description && <span className="mt-1 block text-xs text-brand-muted">{description}</span>}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
 
                 <label className={cn("block border p-5 cursor-pointer transition-colors", booking.ownFibre ? "border-brand-rose bg-brand-rose/[0.06]" : "border-brand-charcoal/[0.08]", booking.buyOwnHair && "cursor-not-allowed opacity-60") }>
                   <span className="flex items-start gap-3">
@@ -822,7 +840,7 @@ function BookingContent() {
                   <div className="flex justify-between text-sm"><span className="text-brand-muted">Estimated total</span><strong>{formatCurrency(totalPrice)}</strong></div>
                   {updatedPricing && <p className="mt-2 text-xs text-brand-rose">Includes the 10% hairstyle price increase (+{formatCurrency(priceIncrease)}) effective 1 December.</p>}
                   {booking.timeSlot?.label === AFTER_HOURS_START_TIME && <div className="mt-2 flex justify-between text-xs font-medium text-amber-800"><span>17:00 after-hours appointment</span><span>+{formatCurrency(AFTER_HOURS_SURCHARGE)}</span></div>}
-                  {booking.shortHair && <div className="mt-2 flex justify-between text-xs text-brand-muted"><span>Short-hair specialised cornrows</span><span>+{formatCurrency(SHORT_HAIR_SURCHARGE)}</span></div>}
+                  {preparationPrice > 0 && <div className="mt-2 flex justify-between text-xs text-brand-muted"><span>{preparationDescription}</span><span>+{formatCurrency(preparationPrice)}</span></div>}
                   {booking.clusterLashes && <div className="mt-2 flex justify-between text-xs text-brand-muted"><span>Cluster Lashes</span><span>+{formatCurrency(CLUSTER_LASHES_PRICE)}</span></div>}
                   {booking.ownFibre && <div className="mt-2 flex justify-between text-xs text-brand-muted"><span>Bring your own fibre</span><span>-{formatCurrency(OWN_FIBRE_DISCOUNT)}</span></div>}
                   <div className="mt-4 border-t border-brand-charcoal/[0.08] pt-4"><p className="font-medium text-brand-charcoal">R175 deposit required</p><p className="mt-1 text-xs leading-relaxed text-brand-muted">The deposit forms part of your total price and will be deducted from the remaining balance. Full payment is not accepted during booking.</p></div>
@@ -868,7 +886,7 @@ function BookingContent() {
                     </li>
                     <li className="flex gap-2">
                       <span className="text-brand-rose mt-0.5">&bull;</span>
-                      If you have short hair, select the short-hair option during booking. A {formatCurrency(SHORT_HAIR_SURCHARGE)} surcharge applies for specialised cornrows and extra preparation.
+                      Select your hair preparation during booking. Specialised cornrows for short hair cost an extra {formatCurrency(SHORT_HAIR_SURCHARGE)}. Needle cornrows for super short hair cost an extra {formatCurrency(SUPER_SHORT_HAIR_SURCHARGE)}.
                     </li>
                     <li className="flex gap-2">
                       <span className="text-brand-rose mt-0.5">&bull;</span>
@@ -1006,7 +1024,7 @@ function BookingContent() {
                     <div className="mt-2 space-y-1 text-sm text-brand-muted">
                       <p>Appointment length: {booking.service?.duration_minutes} minutes</p>
                       <p>Address: {STUDIO_ADDRESS}</p>
-                      {booking.shortHair && <p>Short-hair preparation included: +{formatCurrency(SHORT_HAIR_SURCHARGE)}</p>}
+                      {preparationPrice > 0 && <p>{preparationDescription} included: +{formatCurrency(preparationPrice)}</p>}
                       {booking.clusterLashes && <p>Cluster Lashes included: +R150</p>}
                       {booking.ownFibre && <p>Customer-supplied fibre: -R100 · specifics to be confirmed with the studio</p>}
                       {booking.buyOwnHair && <p>Buy my own hair: {formatCurrency(hairstylePrice)} · Text SHEdidTHAT to get the brand of hair</p>}

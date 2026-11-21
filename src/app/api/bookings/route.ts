@@ -31,11 +31,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       customer_name, email, phone, service_id, hair_option_id, secondary_hair_option_id,
-      start_time, end_time, short_hair, cluster_lashes, own_fibre, buy_own_hair,
+      start_time, end_time, short_hair, super_short_hair, cluster_lashes, own_fibre, buy_own_hair,
     } = body;
 
     if (!customer_name || !email || !phone || !service_id || !start_time || !end_time) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+    const hasShortHair = short_hair === true;
+    const hasSuperShortHair = super_short_hair === true;
+    if (hasShortHair && hasSuperShortHair) {
+      return NextResponse.json({ error: "Please choose one hair preparation option." }, { status: 400 });
     }
 
     const requestedStart = parseISO(start_time);
@@ -128,7 +133,6 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `${service.name} in ${option.name} is sold out and cannot be used as a backup colour. Please choose another backup colour.` }, { status: 409 });
       }
     }
-    const hasShortHair = short_hair === true;
     const hasClusterLashes = cluster_lashes === true;
     const hasOwnFibre = own_fibre === true;
     const { totalPrice } = appointmentPricing({
@@ -136,7 +140,7 @@ export async function POST(request: NextRequest) {
       servicePrice: Number(service.full_price),
       optionPrice,
       buyOwnHair: hasBuyOwnHair,
-      shortHair: hasShortHair,
+      hairPreparation: hasSuperShortHair ? "super-short" : hasShortHair ? "short" : "none",
       clusterLashes: hasClusterLashes,
       ownFibre: hasOwnFibre,
       afterHours: requestedTime === AFTER_HOURS_START_TIME,
@@ -148,6 +152,7 @@ export async function POST(request: NextRequest) {
       secondary_hair_option_id: secondary_hair_option_id || null,
       start_time: normalizedStartTime, end_time: normalizedEndTime, payment_choice: "DEPOSIT", amount_due: hasOwnFibre || hasBuyOwnHair ? 0 : BOOKING_DEPOSIT,
       total_price: totalPrice, short_hair: hasShortHair, cluster_lashes: hasClusterLashes, own_fibre: hasOwnFibre, buy_own_hair: hasBuyOwnHair,
+      ...(hasSuperShortHair ? { super_short_hair: true } : {}),
       status: "REQUESTED",
     };
 
@@ -213,6 +218,10 @@ export async function POST(request: NextRequest) {
 
     if (error?.code === "23P01") {
       return NextResponse.json({ error: "That slot was just reserved by another customer. Please choose another time." }, { status: 409 });
+    }
+
+    if (error && hasSuperShortHair && isMissingColumn(error, "super_short_hair")) {
+      return NextResponse.json({ error: "Super short hair preparation is temporarily unavailable. Please contact the studio." }, { status: 503 });
     }
 
     if (error) {

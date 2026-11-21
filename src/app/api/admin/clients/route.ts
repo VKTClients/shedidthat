@@ -46,6 +46,7 @@ export async function GET(request: Request) {
         status: b.status,
         reference: b.reference,
         short_hair: Boolean(b.short_hair),
+        super_short_hair: Boolean(b.super_short_hair),
         cluster_lashes: Boolean(b.cluster_lashes),
         own_fibre: Boolean(b.own_fibre),
         buy_own_hair: Boolean(b.buy_own_hair),

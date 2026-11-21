@@ -58,6 +58,7 @@ export const ACCEPTED_POP_TYPES = ["application/pdf", "image/jpeg", "image/png"]
 export const BOOKING_DEPOSIT = 175;
 export const BUY_OWN_HAIR_PRICE = 550;
 export const SHORT_HAIR_SURCHARGE = 150;
+export const SUPER_SHORT_HAIR_SURCHARGE = 200;
 export const CLUSTER_LASHES_PRICE = 150;
 export const OWN_FIBRE_DISCOUNT = 100;
 

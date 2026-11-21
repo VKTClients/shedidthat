@@ -24,6 +24,7 @@ interface CalendarBooking {
   own_fibre: boolean;
   buy_own_hair: boolean;
   short_hair: boolean;
+  super_short_hair: boolean;
   cluster_lashes: boolean;
   status: BookingStatus;
   reference: string;
@@ -60,6 +61,7 @@ function bookingAddOns(booking: CalendarBooking) {
     studioTime(parseISO(booking.start_time)) === AFTER_HOURS_START_TIME ? `After hours · +${formatCurrency(AFTER_HOURS_SURCHARGE)}` : null,
     booking.cluster_lashes ? "Cluster lashes · +R150" : null,
     booking.short_hair ? "Short hair preparation included" : null,
+    booking.super_short_hair ? "Super short hair · Needle cornrows" : null,
   ].filter(Boolean) as string[];
 }
 

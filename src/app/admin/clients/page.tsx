@@ -25,6 +25,7 @@ interface ClientBooking {
   status: BookingStatus;
   reference: string;
   short_hair: boolean;
+  super_short_hair: boolean;
   cluster_lashes: boolean;
   own_fibre: boolean;
   buy_own_hair: boolean;
@@ -231,6 +232,7 @@ export default function ClientsPage() {
                                 <span>{formatDateTime(b.date)}</span>
                                 <span>Ref: {b.reference}</span>
                                 {b.short_hair && <span>Short hair · specialised preparation included</span>}
+                                {b.super_short_hair && <span>Super short hair · Needle cornrows</span>}
                                 {b.cluster_lashes && <span>Cluster Lashes · +R150</span>}
                                 {b.own_fibre && <span>Own fibre · -R100</span>}
                                 {b.buy_own_hair && <span>Buy my own hair · R550 · Text SHEdidTHAT for brand</span>}

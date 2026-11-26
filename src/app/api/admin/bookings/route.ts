@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");
   const calendarView = searchParams.get("view") === "calendar";
+  const includeCancelled = searchParams.get("includeCancelled") === "1";
 
   const month = calendarView
     ? normalizeDisplayMonth(searchParams.get("month") ?? studioDateKey(new Date()))
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
   if (status) {
     query = query.eq("status", status);
   } else if (calendarView) {
-    query = query.in("status", CALENDAR_BOOKING_STATUSES);
+    query = query.in("status", includeCancelled ? [...CALENDAR_BOOKING_STATUSES, "CANCELLED"] : CALENDAR_BOOKING_STATUSES);
   }
 
   if (month) {
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest) {
   if (calendarView) {
     return NextResponse.json({ bookings: (data || []).map((booking: any) => ({
       ...booking,
-      status: confirmedIds.has(booking.id) ? "CONFIRMED" : booking.status,
+      status: booking.status !== "CANCELLED" && confirmedIds.has(booking.id) ? "CONFIRMED" : booking.status,
     })) }, { headers });
   }
 

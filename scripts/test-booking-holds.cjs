@@ -17,7 +17,7 @@ function load(file, modules = {}, expose = "") {
   return exports;
 }
 
-function database() {
+function database({ cancelledBooking } = {}) {
   const calls = [];
   const pending = {
     id: "old-request",
@@ -28,13 +28,18 @@ function database() {
   };
   const db = {
     from(table) {
+      let statuses;
       const query = {
         then(resolve) {
-          resolve({ data: table === "booking_requests" ? [pending] : [], error: null });
+          const requests = [pending];
+          if (cancelledBooking && statuses?.includes("CANCELLED")) requests.push(cancelledBooking);
+          const holds = cancelledBooking ? [{ booking_request_id: cancelledBooking.id }] : [];
+          resolve({ data: table === "booking_requests" ? requests : table === "confirmed_bookings" ? holds : [], error: null });
         },
       };
       for (const method of ["select", "in", "gte", "lt", "gt", "eq", "order", "update"]) {
         query[method] = (...args) => {
+          if (method === "in" && args[0] === "status") statuses = args[1];
           calls.push({ table, method, args });
           return query;
         };
@@ -78,6 +83,19 @@ function bookingModules(db) {
   assert(second.calls.some(({ table, method, args }) => table === "booking_requests" && method === "lt" && args[0] === "start_time" && args[1] === "2026-11-30T22:00:00.000Z"));
   assert(!second.calls.some((call) => call.method === "update"));
   console.log("PASS: the admin calendar uses studio month boundaries and keeps existing pending bookings on closed dates");
+
+  const cancelledBooking = { id: "cancelled-booking", status: "CANCELLED", email: "example@example.com", phone: "0123456789" };
+  const archive = database({ cancelledBooking });
+  const adminCalendar = load("src/app/api/admin/bookings/route.ts", {
+    ...bookingModules(archive.db), "@/lib/admin-auth": { requireAdmin: async () => ({}) },
+  });
+  const calendarUrl = "https://example.com/api/admin/bookings?view=calendar&month=2026-11-01";
+  const activeCalendar = await (await adminCalendar.GET({ url: calendarUrl })).json();
+  assert(!activeCalendar.bookings.some((booking) => booking.id === cancelledBooking.id));
+  const contactCalendar = await (await adminCalendar.GET({ url: calendarUrl + "&includeCancelled=1" })).json();
+  const contact = contactCalendar.bookings.find((booking) => booking.id === cancelledBooking.id);
+  assert.deepEqual(contact, cancelledBooking);
+  console.log("PASS: the admin calendar can show cancelled bookings and their contact information");
 
   for (const file of ["src/app/api/bookings/route.ts", "src/app/api/upload-pop/route.ts", "src/app/api/admin/review/route.ts"]) {
     const source = fs.readFileSync(file, "utf8");

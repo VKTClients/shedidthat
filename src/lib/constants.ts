@@ -70,7 +70,5 @@ export const BOOKING_STATUSES = {
   CANCELLED: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
 } as const;
 
-// These are the same request states that occupy time in the public booking
-// availability calculation. Rejected and cancelled requests have released
-// their slot and must not appear as calendar appointments.
+// Booking states that reserve appointment time in the public calendar.
 export const CALENDAR_BOOKING_STATUSES = ["REQUESTED", "POP_UPLOADED", "CONFIRMED"] as const;

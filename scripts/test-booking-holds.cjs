@@ -97,6 +97,25 @@ function bookingModules(db) {
   assert.deepEqual(contact, cancelledBooking);
   console.log("PASS: the admin calendar can show cancelled bookings and their contact information");
 
+  const { APPOINTMENT_START_TIMES, isAppointmentTimeBlocked, isBookingDateClosed, isDateInBookingWindow } = load("src/lib/constants.ts");
+  const additionalDates = new Set([
+    "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19",
+    "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-26",
+    "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07",
+  ]);
+  for (let date = new Date("2026-12-08"); date <= new Date("2027-01-07"); date.setUTCDate(date.getUTCDate() + 1)) {
+    const dateKey = date.toISOString().slice(0, 10);
+    assert(isDateInBookingWindow(dateKey), dateKey);
+    assert.equal(isBookingDateClosed(dateKey), !additionalDates.has(dateKey), dateKey);
+  }
+  assert(!isBookingDateClosed("2026-12-07"));
+  assert(!isDateInBookingWindow("2027-01-08"));
+  const startTimes = (dateKey) => Array.from(APPOINTMENT_START_TIMES).filter((time) => !isAppointmentTimeBlocked(dateKey, time));
+  assert.deepEqual(startTimes("2027-01-07"), ["07:00", "09:30", "12:00"]);
+  assert.deepEqual(startTimes("2027-01-06"), ["07:00", "09:30", "12:00", "14:30", "17:00"]);
+  assert.deepEqual(startTimes("2026-12-19"), ["07:00", "09:30", "12:00", "14:30"]);
+  console.log("PASS: the holiday calendar opens only the selected dates and limits January 7 to three starts");
+
   for (const file of ["src/app/api/bookings/route.ts", "src/app/api/upload-pop/route.ts", "src/app/api/admin/review/route.ts"]) {
     const source = fs.readFileSync(file, "utf8");
     assert(!source.includes("booking-expiry"));

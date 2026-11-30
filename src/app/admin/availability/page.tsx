@@ -18,7 +18,7 @@ import {
   parseISO,
 } from "date-fns";
 import { adminFetch } from "@/lib/admin-fetch";
-import { APPOINTMENT_START_TIMES, BOOKING_WINDOW_END, BOOKING_WINDOW_START, BUSINESS_HOURS, DEFAULT_BOOKING_DISPLAY_MONTH, isBookingDateClosed, isAppointmentTimeBlocked } from "@/lib/constants";
+import { APPOINTMENT_START_TIMES, BOOKING_WINDOW_END, BOOKING_WINDOW_END_LABEL, BOOKING_WINDOW_START, BUSINESS_HOURS, DEFAULT_BOOKING_DISPLAY_MONTH, isBookingDateClosed, isAppointmentTimeBlocked } from "@/lib/constants";
 import { studioDateKey, studioDateTime, studioTime } from "@/lib/studio-time";
 import type { AvailabilityBlock } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
@@ -128,7 +128,7 @@ export default function AdminAvailabilityPage() {
         <div>
           <p className="admin-kicker">Studio calendar</p>
           <h1 className="admin-page-title">Availability</h1>
-          <p className="admin-page-subtitle">Manage customer availability through 7 December 2026.</p>
+          <p className="admin-page-subtitle">Manage customer availability through {BOOKING_WINDOW_END_LABEL}.</p>
         </div>
         <button onClick={fetchBlocks} className="admin-button admin-button-quiet"><RefreshCw className="h-4 w-4" /> Refresh</button>
       </header>

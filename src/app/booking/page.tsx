@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { formatCurrency, generateTimeSlots, cn } from "@/lib/utils";
-import { AFTER_HOURS_START_TIME, AFTER_HOURS_SURCHARGE, APPOINTMENT_START_TIMES, BANKING_DETAILS, BOOKING_DEPOSIT, BOOKING_WINDOW_END, BOOKING_WINDOW_START, BUY_OWN_HAIR_PRICE, CLUSTER_LASHES_PRICE, DEFAULT_BOOKING_DISPLAY_MONTH, OWN_FIBRE_DISCOUNT, SHORT_HAIR_SURCHARGE, STUDIO_ADDRESS, SUPER_SHORT_HAIR_SURCHARGE } from "@/lib/constants";
+import { AFTER_HOURS_START_TIME, AFTER_HOURS_SURCHARGE, APPOINTMENT_START_TIMES, BANKING_DETAILS, BOOKING_DEPOSIT, BOOKING_WINDOW_END, BOOKING_WINDOW_END_LABEL, BOOKING_WINDOW_START, BUSINESS_HOURS, BUY_OWN_HAIR_PRICE, CLUSTER_LASHES_PRICE, DEFAULT_BOOKING_DISPLAY_MONTH, OWN_FIBRE_DISCOUNT, SHORT_HAIR_SURCHARGE, STUDIO_ADDRESS, SUPER_SHORT_HAIR_SURCHARGE, isBookingDateClosed, isDateInBookingWindow } from "@/lib/constants";
 import { eachDayOfInterval, eachMonthOfInterval, endOfMonth, format, getDay, parseISO } from "date-fns";
 import {
   ChevronLeft,
@@ -627,15 +627,12 @@ function BookingContent() {
               </div>
               {/* Date picker */}
               <div className="mb-10">
-                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <h3 className="label">Select Date</h3>
-                    <p className="mt-2 text-sm font-medium text-brand-rose">
-                      {novemberFullyBooked && "We are fully booked for November. "}
-                      Bookings are open through 7 December 2026.
-                    </p>
-                  </div>
-                  <p className="font-display text-xl font-semibold text-brand-charcoal">November &amp; December 2026</p>
+                <div className="mb-4">
+                  <h3 className="label">Select Date</h3>
+                  <p className="mt-2 text-sm font-medium text-brand-rose">
+                    {novemberFullyBooked && "We are fully booked for November. "}
+                    Bookings are available on selected dates through {BOOKING_WINDOW_END_LABEL}.
+                  </p>
                 </div>
 
                 <div className="space-y-5">
@@ -648,12 +645,13 @@ function BookingContent() {
                     {Array.from({ length: (getDay(month) + 6) % 7 }).map((_, index) => <div key={`empty-${index}`} className="min-h-[54px] border-b border-r border-brand-charcoal/[0.04] bg-white/[0.03] sm:min-h-[72px]" />)}
                     {eachDayOfInterval({ start: month, end: endOfMonth(month) }).filter((date) => date <= parseISO(BOOKING_WINDOW_END)).map((date) => {
                       const dateKey = format(date, "yyyy-MM-dd");
-                      const inMonth = date >= parseISO(BOOKING_WINDOW_START) && date <= parseISO(BOOKING_WINDOW_END);
+                      const inWindow = isDateInBookingWindow(dateKey);
+                      const closed = inWindow && (isBookingDateClosed(dateKey) || BUSINESS_HOURS.daysOff.includes(getDay(date)));
                       const availableTimes = monthAvailability[dateKey];
                       const availableCount = availableTimes?.length ?? 0;
-                      const unavailable = !inMonth || availableCount === 0;
-                      const dateFullyBooked = inMonth && !calendarLoading && availableTimes?.length === 0;
-                      const dateStatus = dateFullyBooked ? "fully booked" : unavailable ? "unavailable" : `${availableCount} ${availableCount === 1 ? "time" : "times"} available`;
+                      const unavailable = !inWindow || closed || availableCount === 0;
+                      const dateFullyBooked = inWindow && !closed && !calendarLoading && availableTimes?.length === 0;
+                      const dateStatus = closed ? "closed" : dateFullyBooked ? "fully booked" : unavailable ? "unavailable" : `${availableCount} ${availableCount === 1 ? "time" : "times"} available`;
                       const isSelected = booking.date && format(booking.date, "yyyy-MM-dd") === dateKey;
                       return (
                         <button
@@ -669,8 +667,9 @@ function BookingContent() {
                           )}
                         >
                           <span className="text-xs font-semibold sm:text-sm">{format(date, "d")}</span>
+                          {closed && <span className="mt-2 block text-[10px] font-medium leading-tight text-brand-muted">Closed</span>}
                           {dateFullyBooked && <span className="mt-2 block text-[10px] font-medium leading-tight text-brand-charcoal/75">Fully booked</span>}
-                          {inMonth && !unavailable && !isSelected && <span className="mt-2 hidden text-[9px] font-medium text-brand-rose sm:block">{availableCount} open</span>}
+                          {!unavailable && !isSelected && <span className="mt-2 hidden text-[9px] font-medium text-brand-rose sm:block">{availableCount} open</span>}
                           {isSelected && <span className="mt-2 hidden text-[9px] font-medium text-white/80 sm:block">Selected</span>}
                         </button>
                       );

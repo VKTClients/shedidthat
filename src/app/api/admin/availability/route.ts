@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { addMinutes, addMonths, format, parseISO } from "date-fns";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { APPOINTMENT_START_TIMES, BUSINESS_HOURS, DEFAULT_BOOKING_DISPLAY_MONTH, isBookingDateClosed } from "@/lib/constants";
-import { getBookingDisplayMonth, isDateInDisplayMonth, normalizeDisplayMonth } from "@/lib/booking-calendar";
+import { APPOINTMENT_START_TIMES, BOOKING_WINDOW_END_LABEL, BUSINESS_HOURS, DEFAULT_BOOKING_DISPLAY_MONTH, isBookingDateClosed, isDateInBookingWindow } from "@/lib/constants";
+import { getBookingDisplayMonth, normalizeDisplayMonth } from "@/lib/booking-calendar";
 import { studioDateTime, studioDayRange, studioTime } from "@/lib/studio-time";
 
 const db = supabaseAdmin as any;
@@ -48,8 +48,8 @@ export async function POST(request: NextRequest) {
     if (Number.isNaN(parsed.getTime()) || format(parsed, "yyyy-MM-dd") !== date) {
       return NextResponse.json({ error: "Choose a valid date" }, { status: 400 });
     }
-    if (!isDateInDisplayMonth(date, DEFAULT_BOOKING_DISPLAY_MONTH)) {
-      return NextResponse.json({ error: "Availability can only be changed through 7 December 2026." }, { status: 400 });
+    if (!isDateInBookingWindow(date)) {
+      return NextResponse.json({ error: `Availability can only be changed through ${BOOKING_WINDOW_END_LABEL}.` }, { status: 400 });
     }
     if (isBookingDateClosed(date)) {
       return NextResponse.json({ error: "This date is closed for bookings." }, { status: 409 });
@@ -99,8 +99,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose a valid unavailable time range" }, { status: 400 });
   }
   const startKey = format(start, "yyyy-MM-dd");
-  if (!isDateInDisplayMonth(startKey, DEFAULT_BOOKING_DISPLAY_MONTH)) {
-    return NextResponse.json({ error: "Availability can only be changed through 7 December 2026." }, { status: 400 });
+  if (!isDateInBookingWindow(startKey)) {
+    return NextResponse.json({ error: `Availability can only be changed through ${BOOKING_WINDOW_END_LABEL}.` }, { status: 400 });
   }
   if (isBookingDateClosed(startKey)) {
     return NextResponse.json({ error: "This date is closed for bookings." }, { status: 409 });
@@ -125,7 +125,7 @@ export async function PUT(request: NextRequest) {
   const body = await request.json();
   const displayMonth = normalizeDisplayMonth(String(body.display_month || ""));
   if (!displayMonth || displayMonth !== DEFAULT_BOOKING_DISPLAY_MONTH) {
-    return NextResponse.json({ error: "The customer calendar shows November through 7 December 2026." }, { status: 400 });
+    return NextResponse.json({ error: `The customer calendar shows November through ${BOOKING_WINDOW_END_LABEL}.` }, { status: 400 });
   }
 
   const { error } = await db.from("booking_settings").upsert({

@@ -7,14 +7,26 @@ export const BUSINESS_HOURS = {
 
 export const AFTER_HOURS_START_TIME = "17:00";
 export const AFTER_HOURS_SURCHARGE = 150;
+const JANUARY_7_START_TIMES: readonly string[] = ["07:00", "09:30", "12:00"];
+
 export function isAppointmentTimeBlocked(dateKey: string, time: string) {
+  if (dateKey === "2027-01-07") return !JANUARY_7_START_TIMES.includes(time);
   const weekday = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
   return time === AFTER_HOURS_START_TIME && (weekday === 5 || weekday === 6);
 }
 export const APPOINTMENT_START_TIMES = ["07:00", "09:30", "12:00", "14:30", AFTER_HOURS_START_TIME] as const;
 export const DEFAULT_BOOKING_DISPLAY_MONTH = "2026-11-01";
 export const BOOKING_WINDOW_START = "2026-11-01";
-export const BOOKING_WINDOW_END = "2026-12-07";
+export const BOOKING_WINDOW_END = "2027-01-07";
+export const BOOKING_WINDOW_END_LABEL = "7 January 2027";
+
+const ADDITIONAL_BOOKING_DATE_RANGES = [
+  ["2026-12-16", "2026-12-19"],
+  ["2026-12-21", "2026-12-23"],
+  ["2026-12-26", "2026-12-26"],
+  ["2027-01-04", "2027-01-07"],
+] as const;
+
 export const BOOKING_CLOSED_DATES = [
   ...Array.from({ length: 8 }, (_, index) => `2026-11-${String(index + 1).padStart(2, "0")}`),
   "2026-11-09",
@@ -25,7 +37,16 @@ export const BOOKING_CLOSED_DATES = [
   "2026-11-14",
   "2026-11-15",
 ] as const;
-export const isBookingDateClosed = (dateKey: string) => (BOOKING_CLOSED_DATES as readonly string[]).includes(dateKey);
+export function isDateInBookingWindow(dateKey: string) {
+  return dateKey >= BOOKING_WINDOW_START && dateKey <= BOOKING_WINDOW_END;
+}
+
+export function isBookingDateClosed(dateKey: string) {
+  if (dateKey <= "2026-12-07") {
+    return (BOOKING_CLOSED_DATES as readonly string[]).includes(dateKey);
+  }
+  return !ADDITIONAL_BOOKING_DATE_RANGES.some(([start, end]) => dateKey >= start && dateKey <= end);
+}
 export const STUDIO_TIME_ZONE = "Africa/Johannesburg";
 export const STUDIO_UTC_OFFSET = "+02:00";
 

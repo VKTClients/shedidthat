@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { addDays, eachDayOfInterval, format, parseISO } from "date-fns";
 import { generateTimeSlots } from "@/lib/utils";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { BOOKING_WINDOW_END, BUSINESS_HOURS, isBookingDateClosed } from "@/lib/constants";
-import { getBookingDisplayMonth, isDateInDisplayMonth } from "@/lib/booking-calendar";
+import { BOOKING_WINDOW_END, BOOKING_WINDOW_END_LABEL, BUSINESS_HOURS, isBookingDateClosed, isDateInBookingWindow } from "@/lib/constants";
+import { getBookingDisplayMonth } from "@/lib/booking-calendar";
 import { studioDateKey, studioDayRange } from "@/lib/studio-time";
 
 const db = supabaseAdmin as any;
@@ -63,9 +63,9 @@ export async function GET(request: NextRequest) {
     if (Number.isNaN(date.getTime()) || format(date, "yyyy-MM-dd") !== dateStr) {
       return NextResponse.json({ error: "Choose a valid date" }, { status: 400, headers });
     }
-    if (!isDateInDisplayMonth(dateStr, displayMonth)) {
+    if (!isDateInBookingWindow(dateStr)) {
       return NextResponse.json(
-        { error: "Bookings are currently open through 7 December 2026." },
+        { error: `Bookings are available on selected dates through ${BOOKING_WINDOW_END_LABEL}.` },
         { status: 400, headers }
       );
     }

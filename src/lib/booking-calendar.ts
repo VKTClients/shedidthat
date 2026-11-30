@@ -1,5 +1,5 @@
 import { format, parseISO } from "date-fns";
-import { BOOKING_WINDOW_END, BOOKING_WINDOW_START, DEFAULT_BOOKING_DISPLAY_MONTH } from "./constants";
+import { DEFAULT_BOOKING_DISPLAY_MONTH } from "./constants";
 import { supabaseAdmin } from "./supabase/server";
 
 const db = supabaseAdmin as any;
@@ -26,9 +26,4 @@ export async function getBookingDisplayMonth() {
 
   const configuredMonth = normalizeDisplayMonth(String(data?.display_month || ""));
   return configuredMonth === DEFAULT_BOOKING_DISPLAY_MONTH ? configuredMonth : DEFAULT_BOOKING_DISPLAY_MONTH;
-}
-
-export function isDateInDisplayMonth(dateKey: string, displayMonth: string) {
-  return dateKey >= BOOKING_WINDOW_START
-    && dateKey <= BOOKING_WINDOW_END;
 }

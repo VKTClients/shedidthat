@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateReference, overlapsClassTimeBlock } from "@/lib/utils";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { sendPaymentInstructionsEmail } from "@/lib/email";
-import { AFTER_HOURS_START_TIME, APPOINTMENT_START_TIMES, BOOKING_DEPOSIT, BUSINESS_HOURS, isBookingDateClosed, isAppointmentTimeBlocked } from "@/lib/constants";
+import { AFTER_HOURS_START_TIME, APPOINTMENT_START_TIMES, BOOKING_DEPOSIT, BOOKING_WINDOW_END_LABEL, BUSINESS_HOURS, isBookingDateClosed, isAppointmentTimeBlocked, isDateInBookingWindow } from "@/lib/constants";
 import { addMinutes, format, parseISO } from "date-fns";
-import { getBookingDisplayMonth, isDateInDisplayMonth } from "@/lib/booking-calendar";
 import { studioDateKey, studioDayRange, studioTime } from "@/lib/studio-time";
 import { isSoldOutOceanCurl } from "@/lib/stock";
 import { appointmentPricing } from "@/lib/appointment-pricing";
@@ -54,10 +53,9 @@ export async function POST(request: NextRequest) {
 
     const requestedTime = studioTime(requestedStart);
     const requestedDate = studioDateKey(requestedStart);
-    const displayMonth = await getBookingDisplayMonth();
-    if (!isDateInDisplayMonth(requestedDate, displayMonth)) {
+    if (!isDateInBookingWindow(requestedDate)) {
       return NextResponse.json(
-        { error: "Bookings are currently open through 7 December 2026." },
+        { error: `Bookings are available on selected dates through ${BOOKING_WINDOW_END_LABEL}.` },
         { status: 400 }
       );
     }

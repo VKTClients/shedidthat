@@ -121,7 +121,7 @@ const services: Array<{
   {
     name: "Black Afro",
     description: "Classic deep black for timeless elegance. Bold, sleek, and always in style.",
-    price: "R650",
+    price: "R700",
     duration: "1h 30m",
     image: "/images/black afro.jpg",
     mediaKey: "product.crochet-afro.black",
@@ -130,7 +130,7 @@ const services: Array<{
   {
     name: "Goldie Afro",
     description: "Golden honey blonde that catches the light. Radiant warmth for a standout look.",
-    price: "R650",
+    price: "R700",
     duration: "1h 30m",
     image: "/images/goldie.jpg",
     mediaKey: "product.crochet-afro.goldie",
@@ -207,10 +207,9 @@ export default function HomePage() {
       });
   }, []);
 
-  const brownieAfroId = catalogue["brownie afro"]?.id;
   const priceFor = (serviceName: string, fallback: string) => {
     const name = serviceName.toLowerCase();
-    const key = name === "brownie afro" ? name : name.includes("ocean curls") ? "ocean curls" : "crochet afros";
+    const key = name.includes("ocean curls") ? "ocean curls" : name;
     return catalogue[key] ? formatCurrency(catalogue[key].price) : fallback;
   };
 
@@ -382,7 +381,7 @@ export default function HomePage() {
                       {isSoldOutOceanCurl(svc.name)
                         ? <span className="text-sm font-bold uppercase tracking-[0.14em] text-brand-rose">Sold out</span>
                         : <Link
-                            href={svc.name === "Brownie Afro" && brownieAfroId ? `/booking?service=${brownieAfroId}` : svc.href}
+                            href={catalogue[svc.name.toLowerCase()] ? `/booking?service=${catalogue[svc.name.toLowerCase()].id}` : svc.href}
                             className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-rose hover:text-brand-rose-light transition-colors"
                           >
                             Book Now <ArrowRight className="h-3.5 w-3.5" />

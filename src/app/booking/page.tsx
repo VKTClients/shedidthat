@@ -19,7 +19,7 @@ import {
 import type { Service, HairOption } from "@/lib/types/database";
 import { useSiteMedia } from "@/hooks/use-site-media";
 import { isSoldOutOceanCurl } from "@/lib/stock";
-import { appointmentHairstylePrice, appointmentPricing, hasUpdatedAppointmentPricing, PRICE_UPDATE_NOTICE, type HairPreparation } from "@/lib/appointment-pricing";
+import { appointmentHairstylePrice, appointmentPricing, hasUpdatedAppointmentPricing, isAfroService, PRICE_UPDATE_NOTICE, type HairPreparation } from "@/lib/appointment-pricing";
 
 export default function BookingPage() {
   return (
@@ -313,9 +313,10 @@ function BookingContent() {
   };
 
   const appointmentDateKey = booking.date ? format(booking.date, "yyyy-MM-dd") : undefined;
-  const updatedPricing = hasUpdatedAppointmentPricing(appointmentDateKey);
+  const updatedPricing = hasUpdatedAppointmentPricing(appointmentDateKey, booking.service?.name);
   const { totalPrice, hairstylePrice, increase: priceIncrease, preparationPrice } = appointmentPricing({
     dateKey: appointmentDateKey,
+    serviceName: booking.service?.name,
     servicePrice: Number(booking.service?.full_price || 0),
     optionPrice: Number(booking.hairOption?.price_delta || 0),
     buyOwnHair: booking.buyOwnHair,
@@ -539,7 +540,7 @@ function BookingContent() {
                       </span>
                     </div>
                     <span className="font-display text-xl font-semibold text-brand-rose whitespace-nowrap ml-6">
-                      {formatCurrency(appointmentHairstylePrice(Number(buyOwnHair ? BUY_OWN_HAIR_PRICE : s.full_price), appointmentDateKey))}
+                      {formatCurrency(appointmentHairstylePrice(Number(buyOwnHair ? BUY_OWN_HAIR_PRICE : s.full_price), appointmentDateKey, s.name))}
                     </span>
                   </button>
                   );
@@ -589,10 +590,10 @@ function BookingContent() {
                       {soldOut ? "Sold out" : (
                       <>
                       {opt.price_delta > 0
-                        ? `+${formatCurrency(appointmentHairstylePrice(Number(opt.price_delta), appointmentDateKey))}`
+                        ? `+${formatCurrency(appointmentHairstylePrice(Number(opt.price_delta), appointmentDateKey, booking.service?.name))}`
                         : opt.price_delta === 0
                         ? "Included"
-                        : formatCurrency(appointmentHairstylePrice(Number(opt.price_delta), appointmentDateKey))}
+                        : formatCurrency(appointmentHairstylePrice(Number(opt.price_delta), appointmentDateKey, booking.service?.name))}
                       </>
                       )}
                     </span>
@@ -623,7 +624,9 @@ function BookingContent() {
               </p>
               <div className="mb-6 rounded-xl border border-brand-rose/20 bg-brand-rose/[0.06] p-4" aria-live="polite">
                 <p className="text-sm font-semibold text-brand-charcoal">Hairstyle price: {formatCurrency(hairstylePrice)}</p>
-                <p className="mt-1 text-xs leading-relaxed text-brand-muted">{updatedPricing ? "Includes the 10% price increase for appointments from 1 December 2026. Any selected extras are added to your total." : "Hairstyle prices increase by 10% for appointments from 1 December 2026. Select a date to see your price."}</p>
+                <p className="mt-1 text-xs leading-relaxed text-brand-muted">
+                  {isAfroService(booking.service?.name) ? "Any selected extras are added to your total." : updatedPricing ? "Includes the 10% price increase for appointments from 1 December 2026. Any selected extras are added to your total." : "Hairstyle prices increase by 10% for appointments from 1 December 2026. Select a date to see your price."}
+                </p>
               </div>
               {/* Date picker */}
               <div className="mb-10">

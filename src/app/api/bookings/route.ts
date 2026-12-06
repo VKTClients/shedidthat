@@ -135,6 +135,7 @@ export async function POST(request: NextRequest) {
     const hasOwnFibre = own_fibre === true;
     const { totalPrice } = appointmentPricing({
       dateKey: requestedDate,
+      serviceName: service.name,
       servicePrice: Number(service.full_price),
       optionPrice,
       buyOwnHair: hasBuyOwnHair,
